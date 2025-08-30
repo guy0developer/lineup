@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Kadro & Diziliş — Lineup Builder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏟️</text></svg>">
+<style>
+  :root{
+    --bg:#0b0c10; --card:#111317; --text:#eef3fb; --muted:#9fb0c7; --line:#202633;
+    --t1:#7c5cff; --t2:#49d6b5;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:#0b0c10;color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto}
+  .wrap{max-width:1100px;margin:20px auto;padding:0 14px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .title{font-weight:800;font-size:18px}
+
+  .card{background:linear-gradient(180deg,#141922,#0f1218);border:1px solid #1e2735;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .tab{flex:1;text-align:center;padding:12px;cursor:pointer;user-select:none}
+  .tab.active{background:linear-gradient(180deg,#17202d,#111622);border-bottom:2px solid #6f5bff}
+  .pane{padding:14px}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:860px){ .row{grid-template-columns:1fr} }
+
+  label{font-size:13px;color:#c7d2e3;margin:6px 0;display:block}
+  input, select, textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #232a39;background:#0e1219;color:#eaf1ff;outline:none}
+  textarea{min-height:120px;resize:vertical}
+  .hint{font-size:12px;color:#9fb0c7;margin-top:6px}
+
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .iconbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+  .iconbtn{padding:10px 12px;border-radius:12px;border:1px solid #2a3244;background:#171b24;color:#eaf1ff;cursor:pointer;font-size:16px;line-height:1}
+  .iconbtn:hover{filter:brightness(1.1)}
+
+  /* inline takım adı + renk seçici */
+  .teamRow{display:flex;align-items:center;gap:10px}
+  .colorDot{-webkit-appearance:none;appearance:none;width:28px;height:28px;border-radius:50%;border:2px solid #2a3244;background:transparent;padding:0;cursor:pointer}
+  .colorDot::-webkit-color-swatch{border:none;border-radius:50%}
+  .colorDot::-moz-color-swatch{border:none;border-radius:50%}
+
+  /* PITCH */
+  .pitchWrap{margin-top:6px}
+  .pitchHeader{display:flex;align-items:center;justify-content:space-between;margin:6px 4px 10px 4px;gap:10px;flex-wrap:wrap}
+  .legend{display:flex;gap:10px;align-items:center;font-size:12px}
+  .legend .dot{width:10px;height:10px;border-radius:50%}
+  .dot.t1{background:var(--t1)} .dot.t2{background:var(--t2)}
+  .chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chip{background:#141a26;border:1px solid #28344a;padding:6px 10px;border-radius:999px;font-size:12px}
+
+  .pitch{
+    position:relative;width:100%;aspect-ratio:105/68;border-radius:16px;overflow:hidden;border:1px solid #1e2b3b;
+    /* çim doku */
+    background:
+      radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.20), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 5%, rgba(0,0,0,0) 5% 10%),
+      linear-gradient(180deg,#0f7a3b,#0a5a2d);
+  }
+  .pitch.basket{background:
+      radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.15), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 6%, rgba(0,0,0,0) 6% 12%),
+      linear-gradient(180deg,#d7a76e,#bb8c56);}
+  .pitch.volley{background:
+      radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.15), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 4%, rgba(0,0,0,0) 4% 8%),
+      linear-gradient(180deg,#cda781,#b48b63);}
+  .pitch.hand{background:
+      radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.12), transparent 60%),
+      linear-gradient(180deg,#2aa98a,#177a66);}
+
+  .fieldLines{position:absolute;inset:0;pointer-events:none}
+
+  /* Oyuncu jetonu */
+  .token{position:absolute;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;border:2px solid rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 10px 18px rgba(255,255,255,.08);user-select:none;touch-action:none;cursor:grab;transform:translate(-50%,-50%)}
+  .token.t1{background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.18), transparent 60%), var(--t1)}
+  .token.t2{background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.18), transparent 60%), var(--t2)}
+  .token:active{cursor:grabbing;scale:1.03}
+  .nameLabel{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font-size:11px;color:#e9f2ff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+  @media (max-width:860px){.token{width:40px;height:40px;font-size:12px}.nameLabel{top:calc(50% + 28px);font-size:10px}}
+
+  .benches{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  @media (max-width:860px){.benches{grid-template-columns:1fr}}
+  .bench{background:#0e131c;border:1px solid #1e2533;border-radius:12px;padding:10px}
+  .bench h4{margin:0 0 8px 0;font-size:13px;color:#cfe2ff}
+  .chipSmall{display:inline-block;padding:7px 10px;border-radius:999px;border:1px solid #28344a;background:#141a26;margin:4px 6px 0 0;font-size:12px}
+
+  footer{margin:18px auto 0;padding:8px 0;border-top:1px solid #1f2634;color:#9fb0c7;text-align:center;font-size:12px;max-width:1100px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="font-size:28px">🏟️</div>
+    <div class="title">Kadro & Diziliş</div>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" data-tab="s1">1) Bilgi</div>
+      <div class="tab" data-tab="s2">2) Diziliş</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="pane" id="s1">
+      <div class="row">
+        <div>
+          <label>Spor</label>
+          <select id="sport">
+            <option value="football">Futbol</option>
+            <option value="basketball">Basketbol</option>
+            <option value="volleyball">Voleybol</option>
+            <option value="handball">Hentbol</option>
+          </select>
+          <div class="hint">Futbolda ilk isim kaleci; çizgiler gerçek ölçekli.</div>
+        </div>
+        <div>
+          <label>Saha / Konum</label>
+          <input id="venue" placeholder="Örn. İstanbul — Ali Sami Yen">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Maç tarihi & saati</label>
+          <input id="kickoff" type="datetime-local">
+        </div>
+        <div>
+          <label>Not (opsiyonel)</label>
+          <input id="note" placeholder="Örn. Final maçı / Hazırlık maçı">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>1. Takım</label>
+          <div class="teamRow">
+            <input id="t1name" value="1. Takım" style="flex:1">
+            <input type="color" id="t1color" class="colorDot" value="#7c5cff" title="1. Takım rengi">
+          </div>
+        </div>
+        <div>
+          <label>2. Takım</label>
+          <div class="teamRow">
+            <input id="t2name" value="2. Takım" style="flex:1">
+            <input type="color" id="t2color" class="colorDot" value="#49d6b5" title="2. Takım rengi">
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>1. Takım oyuncu sayısı</label>
+          <input id="t1count" type="number" min="2" max="11" value="11">
+        </div>
+        <div>
+          <label>2. Takım oyuncu sayısı</label>
+          <input id="t2count" type="number" min="2" max="11" value="11">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>1. Takım oyuncuları (her satıra bir isim) — Futbol: ilk satır <b>Kaleci</b></label>
+          <textarea id="t1players" placeholder="Kaleci Ali&#10;Ahmet&#10;Mehmet&#10;..."></textarea>
+        </div>
+        <div>
+          <label>2. Takım oyuncuları (her satıra bir isim) — Futbol: ilk satır <b>Kaleci</b></label>
+          <textarea id="t2players" placeholder="Kaleci Can&#10;Emre&#10;Efe&#10;..."></textarea>
+        </div>
+      </div>
+
+      <div class="btns">
+        <div style="flex:1"></div>
+        <button class="iconbtn" id="goStep2" title="Dizilişe geç">➡️</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="pane" id="s2" style="display:none">
+      <div class="pitchWrap" id="exportArea">
+        <div class="pitchHeader">
+          <div class="chips">
+            <span class="chip" id="venueChip">🏟️ —</span>
+            <span class="chip" id="timeChip">🕒 —</span>
+            <span class="chip" id="noteChip" style="display:none"></span>
+          </div>
+          <div class="legend">
+            <span class="dot t1"></span><span id="legendT1">1. Takım</span>
+            <span style="width:18px"></span>
+            <span class="dot t2"></span><span id="legendT2">2. Takım</span>
+          </div>
+        </div>
+
+        <div class="pitch" id="pitch">
+          <svg class="fieldLines" viewBox="0 0 105 68" preserveAspectRatio="none" id="fieldSvg"></svg>
+          <div id="tokens"></div>
+        </div>
+      </div>
+
+      <div class="iconbar">
+        <button class="iconbtn" id="shareBtn" title="Paylaş">📤</button>
+        <button class="iconbtn" id="back" title="Geri">◀️</button>
+      </div>
+
+      <div class="benches">
+        <div class="bench">
+          <h4 id="b1h">1. Takım — İsimler</h4>
+          <div id="bench1"></div>
+        </div>
+        <div class="bench">
+          <h4 id="b2h">2. Takım — İsimler</h4>
+          <div id="bench2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>developed by eylmz</footer>
+
+<!-- libs -->
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- app -->
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+const rules = { football:{min:2,max:11}, basketball:{min:2,max:5}, volleyball:{min:2,max:6}, handball:{min:2,max:7} };
+
+/* rows */
+function footballRows(n){
+  if(n<=4) return [1, n-1];
+  const map={5:[1,2,1,1],6:[1,2,2,1],7:[1,2,3,1],8:[1,3,3,1],9:[1,3,3,2],10:[1,4,4,1],11:[1,4,3,3]};
+  return map[n] || [1, n-2, 1];
+}
+function genericRows(n, lines=2){
+  if(n<=2) return [1, n-1];
+  const arr = Array(lines).fill(0); for(let i=0;i<n;i++) arr[i%lines]++; return arr;
+}
+function abbrev(name){
+  const p=name.split(/\s+/).filter(Boolean);
+  return p.length===1? p[0].slice(0,3).toUpperCase() : (p[0][0]+p[p.length-1][0]).toUpperCase();
+}
+
+/* state */
+let state = { sport:"football", venue:"", kickoff:"", note:"",
+  t1:{ name:"1. Takım", color:"#7c5cff", players:[] },
+  t2:{ name:"2. Takım", color:"#49d6b5", players:[] },
+  placements: []
+};
+
+/* tabs */
+$$(".tab").forEach(tab=>{
+  tab.onclick = () => {
+    $$(".tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    const which = tab.dataset.tab;
+    $("#s1").style.display = which==="s1" ? "" : "none";
+    $("#s2").style.display = which==="s2" ? "" : "none";
+    if(which==="s2") renderPitch(true);
+  };
+});
+
+/* go step2 */
+$("#goStep2").onclick = ()=>{
+  const sp = $("#sport").value, r = rules[sp];
+  const t1p = $("#t1players").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const t2p = $("#t2players").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const c1 = clamp(parseInt($("#t1count").value||0), r.min, r.max);
+  const c2 = clamp(parseInt($("#t2count").value||0), r.min, r.max);
+
+  state = {
+    sport: sp,
+    venue: $("#venue").value.trim(),
+    kickoff: $("#kickoff").value,
+    note: $("#note").value.trim(),
+    t1: { name: $("#t1name").value.trim()||"1. Takım", color: $("#t1color").value, players: t1p.slice(0,c1) },
+    t2: { name: $("#t2name").value.trim()||"2. Takım", color: $("#t2color").value, players: t2p.slice(0,c2) },
+    placements: state.placements // koru
+  };
+
+  if(state.t1.players.length<r.min || state.t2.players.length<r.min) return alert(`${sp.toUpperCase()} için takım başına en az ${r.min} oyuncu gerekli.`);
+  if(sp==="football" && (!state.t1.players[0] || !state.t2.players[0])) return alert("Futbolda ilk isim kaleci olmalı (her iki takım için).");
+
+  document.documentElement.style.setProperty("--t1", state.t1.color);
+  document.documentElement.style.setProperty("--t2", state.t2.color);
+
+  document.querySelector('[data-tab="s2"]').click();
+};
+
+/* render */
+function renderPitch(autoPlace=false){
+  $("#venueChip").textContent = "🏟️ " + (state.venue || "Saha");
+  $("#timeChip").textContent  = "🕒 " + (state.kickoff ? fmtDate(state.kickoff) : "—");
+  if(state.note){ $("#noteChip").style.display="inline-block"; $("#noteChip").textContent = "📝 " + state.note; }
+  else $("#noteChip").style.display="none";
+
+  $("#legendT1").textContent = state.t1.name;
+  $("#legendT2").textContent = state.t2.name;
+  $("#b1h").textContent = state.t1.name + " — İsimler";
+  $("#b2h").textContent = state.t2.name + " — İsimler";
+
+  const pitch = $("#pitch");
+  pitch.classList.remove("basket","volley","hand");
+  const svg = $("#fieldSvg"); svg.innerHTML="";
+
+  if(state.sport==="football") drawFootball(svg);
+  if(state.sport==="basketball"){ pitch.classList.add("basket"); drawBasket(svg); }
+  if(state.sport==="volleyball"){ pitch.classList.add("volley"); drawVolley(svg); }
+  if(state.sport==="handball"){ pitch.classList.add("hand"); drawHandball(svg); }
+
+  if(autoPlace || state.placements.length===0) state.placements = autoLayout();
+  drawTokens(); drawBenches();
+}
+
+/* svg helpers */
+function E(tag,attrs){ const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+function drawFootball(svg){
+  const stroke="#ffffff", sw=0.8;
+  svg.appendChild(E("rect",{x:1,y:1,width:103,height:66,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("line",{x1:52.5,y1:1,x2:52.5,y2:67,stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:52.5,cy:34,r:9.15,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:52.5,cy:34,r:0.4,fill:stroke}));
+
+  const py=20.16;
+  svg.appendChild(E("rect",{x:0,y:34-py,width:16.5,height:40.32,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:0,y:34-9.16,width:5.5,height:18.32,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:11,cy:34,r:0.4,fill:stroke}));
+  svg.appendChild(E("rect",{x:105-16.5,y:34-py,width:16.5,height:40.32,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:105-5.5,y:34-9.16,width:5.5,height:18.32,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:94,cy:34,r:0.4,fill:stroke}));
+
+  const r=1;
+  svg.appendChild(E("path",{d:`M1,1 a${r},${r} 0 0 0 ${r},${r}`, stroke, "stroke-width":sw, fill:"none"}));
+  svg.appendChild(E("path",{d:`M104,1 a${r},${r} 0 0 1 -${r},${r}`, stroke, "stroke-width":sw, fill:"none"}));
+  svg.appendChild(E("path",{d:`M1,67 a${r},${r} 0 0 1 ${r},-${r}`, stroke, "stroke-width":sw, fill:"none"}));
+  svg.appendChild(E("path",{d:`M104,67 a${r},${r} 0 0 0 -${r},-${r}`, stroke, "stroke-width":sw, fill:"none"}));
+}
+function drawBasket(svg){
+  const stroke="#ffffff", sw=0.9;
+  svg.appendChild(E("rect",{x:2,y:2,width:101,height:64,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("line",{x1:52.5,y1:2,x2:52.5,y2:66,stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:2,y:22,width:18,height:24,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:105-20,y:22,width:18,height:24,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("path",{d:"M2,10 Q35,34 2,58",fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("path",{d:"M103,10 Q70,34 103,58",fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:52.5,cy:34,r:6,fill:"none",stroke,"stroke-width":sw}));
+}
+function drawVolley(svg){
+  const stroke="#ffffff", sw=0.9;
+  svg.appendChild(E("rect",{x:2,y:2,width:101,height:64,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("line",{x1:52.5,y1:2,x2:52.5,y2:66,stroke,"stroke-width":sw}));
+  svg.appendChild(E("line",{x1:52.5-9,y1:2,x2:52.5-9,y2:66,stroke,"stroke-width":sw,"stroke-dasharray":"3 2"}));
+  svg.appendChild(E("line",{x1:52.5+9,y1:2,x2:52.5+9,y2:66,stroke,"stroke-width":sw,"stroke-dasharray":"3 2"}));
+}
+function drawHandball(svg){
+  const stroke="#ffffff", sw=0.9;
+  svg.appendChild(E("rect",{x:2,y:2,width:101,height:64,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("line",{x1:52.5,y1:2,x2:52.5,y2:66,stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:2,y:22,width:14,height:24,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("rect",{x:105-16,y:22,width:14,height:24,fill:"none",stroke,"stroke-width":sw}));
+  svg.appendChild(E("circle",{cx:16,cy:34,r:9,fill:"none",stroke,"stroke-width":sw,"stroke-dasharray":"4 3"}));
+  svg.appendChild(E("circle",{cx:89,cy:34,r:9,fill:"none",stroke,"stroke-width":sw,"stroke-dasharray":"4 3"}));
+}
+
+/* layout — ileri hatları orta çizgiden geri it */
+function autoLayout(){
+  const out=[];
+  if(state.sport==="football"){
+    placeTeam(out, state.t1.players, 1, footballRows(state.t1.players.length), "left");
+    placeTeam(out, state.t2.players, 2, footballRows(state.t2.players.length), "right");
+  }else{
+    placeTeam(out, state.t1.players, 1, genericRows(state.t1.players.length, 2), "left");
+    placeTeam(out, state.t2.players, 2, genericRows(state.t2.players.length, 2), "right");
+  }
+  return out;
+}
+function placeTeam(out, players, team, rows, side){
+  const H = rows.length; let idx=0;
+  for(let r=0;r<H;r++){
+    const count = rows[r];
+    let xBase;
+    if(side==="left"){ const nearMid=50, start=8; xBase = start + r * ((nearMid-6 - start)/Math.max(1,(H-1))); }
+    else{ const nearMid=50, start=92; xBase = start - r * ((start - (nearMid+6))/Math.max(1,(H-1))); }
+    for(let i=0;i<count;i++,idx++){
+      const name = players[idx]; if(!name) continue;
+      const y = 12 + (i+1)*( (68-24)/(count+1) );
+      out.push({team,name,x:xBase,y:y/68*100});
+    }
+  }
+}
+
+/* tokens & benches */
+function drawTokens(){
+  const wrap = $("#tokens"); wrap.innerHTML="";
+  document.documentElement.style.setProperty("--t1", state.t1.color);
+  document.documentElement.style.setProperty("--t2", state.t2.color);
+  state.placements.forEach(p=>{
+    const el = document.createElement("div");
+    el.className = "token " + (p.team===1?"t1":"t2");
+    el.style.left = p.x+"%"; el.style.top = p.y+"%";
+    el.textContent = abbrev(p.name); el.title = p.name;
+    const lab = document.createElement("div"); lab.className="nameLabel"; lab.textContent=p.name; el.appendChild(lab);
+    makeDraggable(el, p);
+    wrap.appendChild(el);
+  });
+}
+function drawBenches(){
+  const b1=$("#bench1"), b2=$("#bench2"); b1.innerHTML=""; b2.innerHTML="";
+  state.t1.players.forEach(n=>{ const c=document.createElement("span"); c.className="chipSmall"; c.style.borderColor="var(--t1)"; c.textContent=n; b1.appendChild(c); });
+  state.t2.players.forEach(n=>{ const c=document.createElement("span"); c.className="chipSmall"; c.style.borderColor="var(--t2)"; c.textContent=n; b2.appendChild(c); });
+}
+
+/* drag */
+function makeDraggable(el, ref){
+  let dragging=false, sx=0,sy=0, startL=0,startT=0;
+  const field = $("#pitch");
+  el.addEventListener("pointerdown", (e)=>{
+    dragging=true; el.setPointerCapture(e.pointerId);
+    sx=e.clientX; sy=e.clientY;
+    const r = field.getBoundingClientRect();
+    startL = (ref.x/100)*r.width + r.left;
+    startT = (ref.y/100)*r.height + r.top;
+  });
+  el.addEventListener("pointermove", (e)=>{
+    if(!dragging) return;
+    const r = field.getBoundingClientRect();
+    let nx = ((startL + (e.clientX-sx)) - r.left) / r.width;
+    let ny = ((startT + (e.clientY-sy)) - r.top ) / r.height;
+    nx = clamp(nx, 0.02, 0.98); ny = clamp(ny, 0.02, 0.98);
+    ref.x = nx*100; ref.y = ny*100;
+    el.style.left = ref.x + "%"; el.style.top = ref.y + "%";
+  });
+  const up=()=>{dragging=false}; el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+}
+
+/* --------- PAYLAŞIM — URL encode/decode + QR & seçenekli modal --------- */
+function buildLink(){
+  const payload = { sport:state.sport, venue:state.venue, kickoff:state.kickoff, note:state.note, t1:state.t1, t2:state.t2, placements:state.placements };
+  const enc = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+  const url = new URL(location.href);
+  // Cloudflare Pages'ta deploy adresini otomatik kullanır:
+  url.search = "?s=" + enc;
+  return url.toString();
+}
+function loadFromUrl(){
+  const s = new URL(location.href).searchParams.get("s");
+  if(!s) return false;
+  try{
+    const data = JSON.parse(LZString.decompressFromEncodedURIComponent(s));
+    Object.assign(state, data);
+    $("#sport").value = state.sport; $("#venue").value = state.venue; $("#kickoff").value = state.kickoff; $("#note").value = state.note;
+    $("#t1name").value = state.t1.name; $("#t1color").value = state.t1.color;
+    $("#t2name").value = state.t2.name; $("#t2color").value = state.t2.color;
+    $("#t1players").value = (state.t1.players||[]).join("\n");
+    $("#t2players").value = (state.t2.players||[]).join("\n");
+    $("#t1count").value = state.t1.players.length||11; $("#t2count").value = state.t2.players.length||11;
+    document.documentElement.style.setProperty("--t1", state.t1.color);
+    document.documentElement.style.setProperty("--t2", state.t2.color);
+    document.querySelector('[data-tab="s2"]').click();
+    return true;
+  }catch(e){ console.warn("decode hata", e); return false; }
+}
+
+/* PNG render (saha adı & saat dahil) */
+async function renderPNG(){
+  const area = $("#exportArea");
+  const canvas = await html2canvas(area, {backgroundColor:null, scale:2});
+  return canvas.toDataURL("image/png");
+}
+
+/* modal */
+const modal = document.createElement("div");
+modal.className="modal";
+modal.style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px";
+modal.innerHTML = `<div style="background:#0f131b;border:1px solid #1f2b3e;border-radius:16px;max-width:560px;width:100%;padding:16px">
+  <h3 style="margin:0 0 6px 0">Paylaş</h3>
+  <div id="shareUrl" class="mono" style="font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;margin-bottom:8px"></div>
+  <div class="btns" style="gap:8px;flex-wrap:wrap">
+    <button class="iconbtn" id="optDownload" title="Dizilişi indir">🖼️ Dizilişi indir</button>
+    <button class="iconbtn" id="optRosterText" title="Kadro metin">📄 Kadroyu paylaş</button>
+    <button class="iconbtn" id="optSharePng" title="PNG paylaş">📤 Dizilişi paylaş</button>
+    <button class="iconbtn" id="optShowQR" title="QR görüntüle">🔳 QR görüntüle</button>
+    <button class="iconbtn" id="optShareQR" title="QR paylaş">🧾 QR paylaş</button>
+    <button class="iconbtn" id="optShareLink" title="Link paylaş">🔗 Link paylaş</button>
+    <div style="flex:1"></div>
+    <button class="iconbtn" id="closeModal" title="Kapat">✖️</button>
+  </div>
+  <div id="qrWrap" style="margin-top:10px;text-align:center;display:none"><img id="qrImg" alt="QR" style="max-width:260px"/></div>
+</div>`;
+document.body.appendChild(modal);
+
+$("#shareBtn").onclick = ()=>{
+  const link = buildLink();
+  $("#shareUrl").textContent = link;
+  $("#qrWrap").style.display="none";
+  modal.style.display="flex";
+};
+modal.querySelector("#closeModal").onclick = ()=> modal.style.display="none";
+
+/* Seçenekler */
+modal.querySelector("#optDownload").onclick = async ()=>{
+  const dataUrl = await renderPNG();
+  const a=document.createElement("a"); a.href=dataUrl; a.download="lineup.png"; a.click();
+};
+
+modal.querySelector("#optRosterText").onclick = async ()=>{
+  const t = `${state.venue?state.venue+" • ":""}${state.kickoff?fmtDate(state.kickoff):""}
+${state.t1.name}: ${state.t1.players.join(", ")}
+${state.t2.name}: ${state.t2.players.join(", ")}`;
+  if(navigator.share){
+    try{ await navigator.share({title:"Kadro", text:t}); }catch{}
+  }else{
+    try{ await navigator.clipboard.writeText(t); alert("Kadro metni kopyalandı."); }catch{ alert("Kopyalanamadı."); }
+  }
+};
+
+modal.querySelector("#optSharePng").onclick = async ()=>{
+  const dataUrl = await renderPNG();
+  const blob = await (await fetch(dataUrl)).blob();
+  const file = new File([blob], "lineup.png", {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"Kadro & Diziliş", text:`${state.venue || "Saha"} • ${fmtDate(state.kickoff)}`}); }catch{}
+  }else{ alert("Cihaz paylaşımı desteklemiyor, 'Dizilişi indir' ile PNG alabilirsiniz."); }
+};
+
+modal.querySelector("#optShowQR").onclick = ()=>{
+  const link = buildLink();
+  const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+  $("#qrImg").src = qr.createDataURL(6,1);
+  $("#qrWrap").style.display="block";
+};
+
+modal.querySelector("#optShareQR").onclick = async ()=>{
+  const link = buildLink();
+  const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+  const dataUrl = qr.createDataURL(6,1);
+  const blob = await (await fetch(dataUrl)).blob();
+  const file = new File([blob], "lineup-qr.png", {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"Kadro QR", text:"Kadro linki QR"}); }catch{}
+  }else{ alert("Cihaz paylaşımı desteklemiyor, QR'ı görüntüleyip kaydedebilirsiniz."); }
+};
+
+modal.querySelector("#optShareLink").onclick = async ()=>{
+  const link = buildLink();
+  if(navigator.share){
+    try{ await navigator.share({title:"Kadro linki", url:link}); }catch{}
+  }else{
+    try{ await navigator.clipboard.writeText(link); alert("Link kopyalandı."); }catch{ alert("Kopyalanamadı."); }
+  }
+};
+
+/* Back */
+$("#back").onclick = ()=> document.querySelector('[data-tab="s1"]').click();
+
+/* helpers */
+function fmtDate(v){
+  if(!v) return "—";
+  try{ const d=new Date(v), z=n=>String(n).padStart(2,"0"); return `${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+  catch{ return v; }
+}
+
+/* layout helpers */
+function autoLayout(){
+  const out=[];
+  if(state.sport==="football"){
+    placeTeam(out, state.t1.players, 1, footballRows(state.t1.players.length), "left");
+    placeTeam(out, state.t2.players, 2, footballRows(state.t2.players.length), "right");
+  }else{
+    placeTeam(out, state.t1.players, 1, genericRows(state.t1.players.length, 2), "left");
+    placeTeam(out, state.t2.players, 2, genericRows(state.t2.players.length, 2), "right");
+  }
+  return out;
+}
+function placeTeam(out, players, team, rows, side){
+  const H = rows.length; let idx=0;
+  for(let r=0;r<H;r++){
+    const count = rows[r];
+    let xBase;
+    if(side==="left"){ const nearMid=50, start=8; xBase = start + r*((nearMid-6-start)/Math.max(1,(H-1))); }
+    else{ const nearMid=50, start=92; xBase = start - r*((start-(nearMid+6))/Math.max(1,(H-1))); }
+    for(let i=0;i<count;i++,idx++){
+      const name = players[idx]; if(!name) continue;
+      const y = 12 + (i+1)*((68-24)/(count+1));
+      out.push({team,name,x:xBase,y:y/68*100});
+    }
+  }
+}
+
+/* init */
+function init(){
+  document.querySelector('[data-tab="s2"]').addEventListener("click", ()=>renderPitch(true));
+  loadFromUrl(); // varsa s= ile dolu aç
+}
+init();
+</script>
+</body>
+</html>
